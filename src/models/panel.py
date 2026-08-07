@@ -1,0 +1,20 @@
+class Panel:
+    def __init__(self, mm_x, mm_y, mm_w, mm_h, text="Texto"):
+        self.mm_x = mm_x
+        self.mm_y = mm_y
+        self.mm_w = mm_w
+        self.mm_h = mm_h
+        self.text = text
+        self.title = ""                   # título do painel (aba)
+        self.font_family = "Helvetica"
+        self.font_size = 12
+        self.text_color = "#000000"
+        self.bg_color = "#FFFFFF"
+        self.border_color = "#000000"
+        self.border_width = 1
+        self.alignment = "esquerda"
+        self.padding = 3
+        self.padding_v = 3
+        self.rect_id = None               # ID do retângulo no canvas Tkinter
+        self.text_id = None               # ID do texto no canvas Tkinter
+        self.selected = False
