@@ -225,7 +225,7 @@ class PropertyPanel:
             self.designer.invalidate_background()
             self.designer.refresh_canvas()
             self.designer.update_preview()
-            self.designer.push_state()
+            self.designer.history.push()
 
     def update_from_panel(self, panel):
         self.text_widget.delete("1.0", tk.END)
