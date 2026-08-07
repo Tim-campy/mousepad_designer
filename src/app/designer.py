@@ -1,20 +1,21 @@
+import io
 import tkinter as tk
+from PIL import Image, ImageTk
 from tkinter import messagebox, filedialog
-
-from ..canvas.canvas_manager import CanvasManager, MOUSEPAD_WIDTH_MM, MOUSEPAD_HEIGHT_MM
+from ..models.panel import Panel
+from ..canvas.canvas_manager import CanvasManager, MOUSEPAD_WIDTH_MM, MOUSEPAD_HEIGHT_MM, MM_TO_PT
 from ..canvas.grid_guides import GridGuidesManager
 from ..canvas.panels_ui import PanelsUIManager
-from ..controllers.selection_manager import SelectionManager
-from ..controllers.alignment_manager import AlignmentManager
-from ..controllers.history_manager import HistoryManager
-from ..controllers.events_handler import EventsHandler
-from ..controllers.shortcuts import bind_all, bind_canvas
-from ..file_io.file_manager import save_to_file, load_from_file
-from ..models.panel import Panel
-from ..rendering.cairo_renderer import render_to_png, render_to_pdf
 from ..ui.property_panel import PropertyPanel
 from ..ui.menu_bar import create_menu
 from ..ui.preview_window import PreviewWindow
+from ..controllers.events_handler import EventsHandler
+from ..controllers.selection_manager import SelectionManager
+from ..controllers.alignment_manager import AlignmentManager
+from ..controllers.history_manager import HistoryManager
+from ..controllers.shortcuts import bind_all, bind_canvas
+from ..file_io.file_manager import save_to_file, load_from_file
+from ..rendering.cairo_renderer import render_to_png, render_to_pdf
 
 
 class CheatsheetDesigner:
@@ -40,21 +41,26 @@ class CheatsheetDesigner:
         self.history = HistoryManager(self)
         self.preview_window = PreviewWindow(self)
 
-        # Construção da interface
-        self.main_frame = tk.Frame(root)
-        self.main_frame.pack(fill=tk.BOTH, expand=True)
-        self._build_canvas_area()
-        self._build_properties_panel()
-        create_menu(root, self)
+        # Controle de atualização do fundo
+        self._needs_redraw = True
+        self.bg_image_id = None   # será criado em _build_canvas_area
+        self._bg_photo = None
 
-        # Atalhos
-        bind_all(root, self)
-        bind_canvas(self.canvas, self)
+        self._build_ui()
+        self._bind_shortcuts()
 
         # Exemplo inicial
         self.add_panel(mm_x=50, mm_y=50, mm_w=200, mm_h=100,
                        text="Dicas rápidas:\nCtrl+C - Copiar\nCtrl+V - Colar")
         self.history.push()
+
+    # ────── Construção da interface ──────
+    def _build_ui(self):
+        self.main_frame = tk.Frame(self.root)
+        self.main_frame.pack(fill=tk.BOTH, expand=True)
+        self._build_canvas_area()
+        self._build_properties_panel()
+        create_menu(self.root, self)
 
     def _build_canvas_area(self):
         left_frame = tk.Frame(self.main_frame, bd=2, relief=tk.SUNKEN)
@@ -63,6 +69,9 @@ class CheatsheetDesigner:
         self.canvas = tk.Canvas(left_frame, width=800, height=600,
                                 bg='#f0f0f0', bd=0, highlightthickness=0)
         self.canvas.grid(row=0, column=0, sticky="nsew")
+
+        # Criar imagem de fundo (inicialmente vazia)
+        self.bg_image_id = self.canvas.create_image(0, 0, anchor=tk.NW, image=None)
 
         h_scroll = tk.Scrollbar(left_frame, orient=tk.HORIZONTAL, command=self.canvas.xview)
         h_scroll.grid(row=1, column=0, sticky="ew")
@@ -94,30 +103,65 @@ class CheatsheetDesigner:
         tk.Label(right_frame, text="Propriedades", font=("Segoe UI", 10, "bold")).pack(pady=(5,0))
         self.property_panel = PropertyPanel(right_frame, self)
 
-    # Delegações para manter compatibilidade mínima com outros módulos
-    @property
-    def selected_panel(self):
-        return self.selection.single
+    # ────── Atalhos ──────
+    def _bind_shortcuts(self):
+        bind_all(self.root, self)
+        bind_canvas(self.canvas, self)
 
-    @property
-    def selected_panels(self):
-        return self.selection.selected
+    # ────── Redraw do fundo e overlays ──────
+    def invalidate_background(self):
+        self._needs_redraw = True
 
     def refresh_canvas(self):
-        self.canvas.delete("all")
-        self.canvas_manager.draw_mousepad_outline(self.canvas, self.canvas_bg.get())
+        """Redesenha tudo: fundo (se necessário), overlays, grade e guias."""
+        if self._needs_redraw:
+            self._update_background()
+            self._needs_redraw = False
+
+        # Limpa apenas elementos que são redesenhados
+        self.canvas.delete("overlay")
+        self._draw_selection_overlay()
+
+        self.canvas.delete("grid", "guide")
         self.grid_guides.draw_grid(self.canvas)
         self.grid_guides.draw_guides(self.canvas)
-        for p in self.panels:
-            self.panels_ui.draw_panel(p)
 
-    def update_preview(self):
-        self.preview_window.update_if_open()
+    def _update_background(self):
+        """Renderiza o design com Cairo e exibe como fundo do canvas, na escala correta."""
 
-    def open_preview(self):
-        self.preview_window.open()
+        surf = render_to_png(self.panels, self.MOUSEPAD_WIDTH_MM, self.MOUSEPAD_HEIGHT_MM,
+                            self.canvas_bg.get())
+        buf = io.BytesIO()
+        surf.write_to_png(buf)
+        buf.seek(0)
+        pil_img = Image.open(buf)
 
-    # Métodos de ação (delegam para gerenciadores)
+        # Converte pontos -> pixels do canvas (considerando SCALE e zoom)
+        zoom = self.zoom_level
+        scale_factor = self.canvas_manager.SCALE * zoom / MM_TO_PT
+        w = int(pil_img.width * scale_factor)
+        h = int(pil_img.height * scale_factor)
+
+        if w > 0 and h > 0:
+            pil_img = pil_img.resize((w, h), Image.LANCZOS)
+            self._bg_photo = ImageTk.PhotoImage(pil_img)
+            self.canvas.itemconfig(self.bg_image_id, image=self._bg_photo)
+            self.canvas.config(scrollregion=(0, 0, w, h))
+        else:
+            self.canvas.itemconfig(self.bg_image_id, image=None)
+
+    def _draw_selection_overlay(self):
+        """Desenha bordas azuis e alça de redimensionamento."""
+        for p in self.selection.selected:
+            x1 = self.mm_to_px(p.mm_x)
+            y1 = self.mm_to_px(p.mm_y)
+            x2 = self.mm_to_px(p.mm_x + p.mm_w)
+            y2 = self.mm_to_px(p.mm_y + p.mm_h)
+            self.canvas.create_rectangle(x1, y1, x2, y2, outline="blue", width=3, tags="overlay")
+            r = 6
+            self.canvas.create_rectangle(x2 - r, y2 - r, x2 + r, y2 + r, fill="blue", tags="overlay")
+
+    # ────── Métodos de ação (todos chamam invalidate_background) ──────
     def add_panel(self, mm_x=None, mm_y=None, mm_w=100, mm_h=60, text="Novo"):
         if mm_x is None:
             mm_x = 100 + len(self.panels)*20
@@ -128,6 +172,7 @@ class CheatsheetDesigner:
         panel = Panel(mm_x, mm_y, mm_w, mm_h, text)
         self.panels.append(panel)
         self.selection.select(panel)
+        self.invalidate_background()
         self.refresh_canvas()
         self.update_preview()
         self.history.push()
@@ -136,6 +181,7 @@ class CheatsheetDesigner:
         for p in self.selection.selected:
             self.panels.remove(p)
         self.selection.deselect_all()
+        self.invalidate_background()
         self.refresh_canvas()
         self.update_preview()
         self.history.push()
@@ -159,6 +205,7 @@ class CheatsheetDesigner:
         self.panels.append(new_p)
         self.selection.deselect_all()
         self.selection.selected.append(new_p)
+        self.invalidate_background()
         self.refresh_canvas()
         self.property_panel.update_from_panel(new_p)
         self.update_preview()
@@ -166,25 +213,52 @@ class CheatsheetDesigner:
 
     def move_selected(self, dx_mm, dy_mm):
         p = self.selection.single
-        if not p: return
+        if not p:
+            return
         p.mm_x = max(0, min(MOUSEPAD_WIDTH_MM - p.mm_w, p.mm_x + dx_mm))
         p.mm_y = max(0, min(MOUSEPAD_HEIGHT_MM - p.mm_h, p.mm_y + dy_mm))
+        self.invalidate_background()
         self.refresh_canvas()
         self.property_panel.update_from_panel(p)
         self.update_preview()
         self.history.push()
 
+    def on_text_change(self, event=None):
+        if self.selection.single:
+            self.property_panel.apply_to_panel(self.selection.single)
+            self.invalidate_background()
+            self.refresh_canvas()
+            self.update_preview()
+            self.history.push()
+
+    def on_property_change(self, event=None):
+        if self.selection.single:
+            self.property_panel.apply_to_panel(self.selection.single)
+            self.invalidate_background()
+            self.refresh_canvas()
+            self.update_preview()
+            self.history.push()
+
+    # ────── Alinhamento, histórico, etc. (delegam e invalidam) ──────
     def select_all(self):
         self.selection.select_all()
+        self.refresh_canvas()
 
     def deselect_all(self):
         self.selection.deselect_all()
+        self.refresh_canvas()
 
     def undo(self):
         self.history.undo()
+        self.invalidate_background()
+        self.refresh_canvas()
+        self.update_preview()
 
     def redo(self):
         self.history.redo()
+        self.invalidate_background()
+        self.refresh_canvas()
+        self.update_preview()
 
     def new_project(self):
         if self.panels and messagebox.askyesno("Novo Projeto", "Salvar antes de continuar?"):
@@ -192,9 +266,10 @@ class CheatsheetDesigner:
         self.panels.clear()
         self.selection.deselect_all()
         self.grid_guides.guides.clear()
-        self.history = HistoryManager(self)  # reseta histórico
+        self.history = HistoryManager(self)
         self.current_file = None
         self.root.title("Design de Cheatsheet - Novo projeto")
+        self.invalidate_background()
         self.refresh_canvas()
         self.update_preview()
         self.property_panel.clear()
@@ -203,7 +278,8 @@ class CheatsheetDesigner:
     def save_project(self):
         filename = filedialog.asksaveasfilename(defaultextension=".mouse",
                                                 filetypes=[("Mousepad Design", "*.mouse")])
-        if not filename: return
+        if not filename:
+            return
         grid_settings = {
             "show_grid": self.grid_guides.show_grid.get(),
             "snap_to_grid": self.grid_guides.snap_to_grid.get(),
@@ -221,7 +297,8 @@ class CheatsheetDesigner:
 
     def load_project(self):
         filename = filedialog.askopenfilename(filetypes=[("Mousepad Design", "*.mouse")])
-        if not filename: return
+        if not filename:
+            return
         default_grid = {"show_grid": True, "snap_to_grid": True, "grid_spacing_mm": 50.0,
                         "show_guides": True, "canvas_bg": "#FFFFFF"}
         try:
@@ -239,6 +316,7 @@ class CheatsheetDesigner:
         self.grid_guides.show_guides.set(grid_settings.get("show_guides", True))
         self.canvas_bg.set(grid_settings.get("canvas_bg", "#FFFFFF"))
         self.selection.deselect_all()
+        self.invalidate_background()
         self.refresh_canvas()
         self.current_file = filename
         self.root.title(f"Design de Cheatsheet - {filename}")
@@ -246,42 +324,43 @@ class CheatsheetDesigner:
         self.update_preview()
         messagebox.showinfo("Carregado", "Projeto carregado.")
 
-    # Callbacks do property_panel
-    def on_text_change(self, event=None):
-        if self.selection.single:
-            self.property_panel.apply_to_panel(self.selection.single)
-            self.refresh_canvas()
-            self.update_preview()
-            self.history.push()
+    # ────── Preview e exportações ──────
+    def update_preview(self):
+        self.preview_window.update_if_open()
 
-    def on_property_change(self, event=None):
-        if self.selection.single:
-            self.property_panel.apply_to_panel(self.selection.single)
-            self.refresh_canvas()
-            self.update_preview()
-            self.history.push()
+    def open_preview(self):
+        self.preview_window.open()
 
-    # Exportações
     def export_png(self):
         filename = filedialog.asksaveasfilename(defaultextension=".png", filetypes=[("PNG files", "*.png")])
-        if not filename: return
+        if not filename:
+            return
         try:
             surf = render_to_png(self.panels, self.MOUSEPAD_WIDTH_MM, self.MOUSEPAD_HEIGHT_MM, self.canvas_bg.get())
             surf.write_to_png(filename)
-            messagebox.showinfo("Sucesso", f"PNG salvo.")
+            messagebox.showinfo("Sucesso", "PNG salvo.")
         except Exception as e:
             messagebox.showerror("Erro", str(e))
 
     def export_pdf(self):
         filename = filedialog.asksaveasfilename(defaultextension=".pdf", filetypes=[("PDF files", "*.pdf")])
-        if not filename: return
+        if not filename:
+            return
         try:
             render_to_pdf(self.panels, filename, self.MOUSEPAD_WIDTH_MM, self.MOUSEPAD_HEIGHT_MM, self.canvas_bg.get())
-            messagebox.showinfo("Sucesso", f"PDF exportado.")
+            messagebox.showinfo("Sucesso", "PDF exportado.")
         except Exception as e:
             messagebox.showerror("Erro", str(e))
 
-    # Propriedades delegadas
+    # ────── Propriedades delegadas ──────
+    @property
+    def selected_panel(self):
+        return self.selection.single
+
+    @property
+    def selected_panels(self):
+        return self.selection.selected
+
     @property
     def zoom_level(self):
         return self.canvas_manager.zoom_level

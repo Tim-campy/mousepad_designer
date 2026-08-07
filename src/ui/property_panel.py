@@ -222,6 +222,7 @@ class PropertyPanel:
     def _on_title_change(self, event=None):
         if self.designer.selected_panel:
             self.designer.selected_panel.title = self.title_var.get()
+            self.designer.invalidate_background()
             self.designer.refresh_canvas()
             self.designer.update_preview()
             self.designer.push_state()

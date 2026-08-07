@@ -103,9 +103,14 @@ class EventsHandler:
             new_h = d.grid_guides.snap(new_h)
             panel.mm_w = max(20, min(MOUSEPAD_WIDTH_MM - panel.mm_x, new_w))
             panel.mm_h = max(20, min(MOUSEPAD_HEIGHT_MM - panel.mm_y, new_h))
+
+        # Durante o arrasto, não re-renderiza o fundo Cairo
+        d._needs_redraw = False
         d.refresh_canvas()
 
     def on_release(self, event):
+        self.designer.invalidate_background()   # força atualização do fundo ao soltar
+        self.designer.refresh_canvas()
         self.designer.update_preview()
         self.designer.history.push()
         self.dragging_guide = None

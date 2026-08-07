@@ -1,5 +1,6 @@
 """Gerencia zoom, scroll e desenho base do canvas Tkinter."""
 import tkinter as tk
+from ..rendering.render_engine import MM_TO_PT
 
 MOUSEPAD_WIDTH_MM = 800
 MOUSEPAD_HEIGHT_MM = 300
@@ -47,6 +48,7 @@ class CanvasManager:
         self.zoom_level = new_zoom
         self.update_scrollregion(canvas)
         self.designer.refresh_canvas()
+        self.designer.invalidate_background()
 
         new_x = self.mm_to_px(mm_x)
         new_y = self.mm_to_px(mm_y)

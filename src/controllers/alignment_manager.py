@@ -4,9 +4,10 @@ class AlignmentManager:
         self.designer = designer
 
     def _after(self):
+        self.designer.invalidate_background()
         self.designer.refresh_canvas()
         self.designer.update_preview()
-        self.designer.push_state()
+        self.designer.history.push()
 
     def left(self):
         sel = self.designer.selection.selected
