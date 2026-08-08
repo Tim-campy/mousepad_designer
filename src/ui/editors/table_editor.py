@@ -9,12 +9,31 @@ class TableEditor(BaseEditor):
     def _create_widgets(self):
         tk.Label(self, text="Nº colunas:").grid(row=0, column=0, sticky='w')
         self.cols_var = tk.IntVar(value=2)
-        tk.Spinbox(self, from_=1, to=6, textvariable=self.cols_var, width=5).grid(row=0, column=1, sticky='w')
+        self.cols_spin = tk.Spinbox(self, from_=1, to=6, textvariable=self.cols_var, width=5)
+        self.cols_spin.grid(row=0, column=1, sticky='w')
+        self.cols_spin.bind("<FocusOut>", self._update_alignment_controls)
+        self.cols_spin.bind("<Return>", self._update_alignment_controls)
+
         tk.Label(self, text="Dados (linhas separadas por | ):").grid(row=1, column=0, columnspan=2, sticky='w')
         self.text_widget = tk.Text(self, width=40, height=10, exportselection=False)
         self.text_widget.grid(row=2, column=0, columnspan=2, pady=2)
         self.header_var = tk.BooleanVar(value=True)
         tk.Checkbutton(self, text="Primeira linha é cabeçalho", variable=self.header_var).grid(row=3, column=0, columnspan=2)
+
+        self.align_frame = tk.Frame(self)
+        self.align_frame.grid(row=4, column=0, columnspan=2, pady=5)
+        self.align_vars = []
+
+    def _update_alignment_controls(self, event=None):
+        for widget in self.align_frame.winfo_children():
+            widget.destroy()
+        self.align_vars.clear()
+        cols = self.cols_var.get()
+        for i in range(cols):
+            var = tk.StringVar(value="center")
+            self.align_vars.append(var)
+            tk.Label(self.align_frame, text=f"Col {i+1}:").pack(side=tk.LEFT)
+            tk.OptionMenu(self.align_frame, var, "left", "center", "right").pack(side=tk.LEFT, padx=2)
 
     def load_block(self, block):
         super().load_block(block)
@@ -23,6 +42,11 @@ class TableEditor(BaseEditor):
         self.text_widget.delete("1.0", tk.END)
         for row in block.get("data", []):
             self.text_widget.insert(tk.END, " | ".join(row) + "\n")
+        self._update_alignment_controls()
+        col_aligns = block.get("col_alignments", [])
+        for i, var in enumerate(self.align_vars):
+            if i < len(col_aligns):
+                var.set(col_aligns[i])
 
     def save_block(self):
         if not self.current_block:
@@ -34,7 +58,4 @@ class TableEditor(BaseEditor):
         lines = [line.strip() for line in raw.splitlines() if line.strip()]
         data = [line.split('|') for line in lines]
         block["data"] = [[cell.strip() for cell in row] for row in data]
-
-    def clear(self):
-        for widget in self.winfo_children():
-            widget.destroy()
+        block["col_alignments"] = [var.get() for var in self.align_vars]
