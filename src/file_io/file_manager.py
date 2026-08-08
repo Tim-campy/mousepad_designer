@@ -31,6 +31,7 @@ def save_to_file(filename, panels, guides, grid_settings):
             "alignment": p.alignment,
             "padding": p.padding,
             "padding_v": p.padding_v,
+            "blocks": p.blocks,
         })
     with open(filename, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
@@ -53,6 +54,7 @@ def load_from_file(filename):
         p.alignment = p_dict.get("alignment", "esquerda")
         p.padding = p_dict.get("padding", 3.0)
         p.padding_v = p_dict.get("padding_v", 3.0)
+        p.blocks = p_dict.get("blocks", [])
         panels.append(p)
     guides = data.get("guides", [])
     grid_settings = data.get("grid_settings", {})

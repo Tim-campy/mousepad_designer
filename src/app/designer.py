@@ -9,6 +9,7 @@ from ..canvas.panels_ui import PanelsUIManager
 from ..ui.property_panel import PropertyPanel
 from ..ui.menu_bar import create_menu
 from ..ui.preview_window import PreviewWindow
+from ..ui.rich_editor import RichEditor
 from ..controllers.events_handler import EventsHandler
 from ..controllers.selection_manager import SelectionManager
 from ..controllers.alignment_manager import AlignmentManager
@@ -323,6 +324,14 @@ class CheatsheetDesigner:
         self.history.push()
         self.update_preview()
         messagebox.showinfo("Carregado", "Projeto carregado.")
+
+    def open_rich_editor(self, panel):
+        def on_close():
+            self.invalidate_background()
+            self.refresh_canvas()
+            self.update_preview()
+            self.history.push()
+        RichEditor(self.root, panel, on_close)
 
     # ────── Preview e exportações ──────
     def update_preview(self):

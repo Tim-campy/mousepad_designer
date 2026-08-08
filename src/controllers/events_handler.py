@@ -7,6 +7,7 @@ class EventsHandler:
                           "start_mm_w": 0, "start_mm_h": 0,
                           "guide_index": None, "guide_orientation": None}
         self.dragging_guide = None
+        self.designer.canvas.bind("<Double-Button-1>", self.on_double_click)
 
     def on_mouse_move(self, event):
         d = self.designer
@@ -120,3 +121,11 @@ class EventsHandler:
 
     def on_right_click(self, event):
         self.designer.selection.deselect_all()
+
+    def on_double_click(self, event):
+        d = self.designer
+        x = d.canvas.canvasx(event.x)
+        y = d.canvas.canvasy(event.y)
+        panel, _ = d.panels_ui.find_panel_at(x, y)
+        if panel:
+            d.open_rich_editor(panel)

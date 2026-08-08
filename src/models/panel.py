@@ -5,7 +5,7 @@ class Panel:
         self.mm_w = mm_w
         self.mm_h = mm_h
         self.text = text
-        self.title = ""                   # título do painel (aba)
+        self.title = ""
         self.font_family = "Helvetica"
         self.font_size = 12
         self.text_color = "#000000"
@@ -15,6 +15,20 @@ class Panel:
         self.alignment = "esquerda"
         self.padding = 3
         self.padding_v = 3
-        self.rect_id = None               # ID do retângulo no canvas Tkinter
-        self.text_id = None               # ID do texto no canvas Tkinter
+        # Campos de tabela (modo legado)
+        self.table_enabled = False
+        self.table_data = []
+        self.table_header = True
+        self.table_col_count = 2
+        # Subpainéis (modo legado)
+        self.sub_panels_enabled = False
+        self.sub_panels_texts = []
+        # Novos campos visuais
+        self.rounded_corners = False
+        self.alternate_lines = False
+        # Sistema de blocos (editor rico)
+        self.blocks = []
+        # Referências internas (não persistentes)
+        self.rect_id = None
+        self.text_id = None
         self.selected = False
