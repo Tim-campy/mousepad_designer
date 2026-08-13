@@ -159,6 +159,8 @@ def _draw_table_block(ctx, block, layout, y_start):
                 ctx.set_source_rgb(*hex_to_rgb(layout.panel.text_color))
             ext = ctx.text_extents(cell)
             align = col_aligns[j] if j < len(col_aligns) else "center"
+            if i == 0 and header and block.get("ignore_header_align", False):
+                align = "center"    
             if align == "left":
                 text_x = cell_x + 2
             elif align == "right":
