@@ -3,6 +3,7 @@ from tkinter import ttk
 from .editors.text_editor import TextEditor
 from .editors.table_editor import TableEditor
 from .editors.subpanel_editor import SubpanelEditor
+from .icon_loader import load_icon
 
 class RichEditor:
     def __init__(self, parent, panel, on_close):
@@ -11,6 +12,10 @@ class RichEditor:
         self.win = tk.Toplevel(parent)
         self.win.title(f"Editando: {panel.title or 'Painel'}")
         self.win.geometry("750x650")
+        self.icons = {
+            'arrow_up': load_icon('arrow_up', size=24),
+            'arrow_down': load_icon('arrow_down', size=24),
+        }        
 
         # Seção de propriedades do painel
         self._create_panel_props()
@@ -36,8 +41,8 @@ class RichEditor:
 
         reorder_frame = tk.Frame(list_frame)
         reorder_frame.pack(fill=tk.X, pady=2)
-        tk.Button(reorder_frame, text="↑", command=self._move_block_up).pack(side=tk.LEFT, padx=2)
-        tk.Button(reorder_frame, text="↓", command=self._move_block_down).pack(side=tk.LEFT, padx=2)
+        tk.Button(reorder_frame, image=self.icons['arrow_up'], command=self._move_block_up).pack(side=tk.LEFT, padx=2)
+        tk.Button(reorder_frame, image=self.icons['arrow_down'], command=self._move_block_down).pack(side=tk.LEFT, padx=2)
 
         # Editor do bloco selecionado (direita)
         self.edit_frame = tk.Frame(main_frame)

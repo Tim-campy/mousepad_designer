@@ -1,4 +1,5 @@
 import tkinter as tk
+from ..icon_loader import load_icon
 
 class FormattingToolbar(tk.Frame):
     """Barra de formatação reutilizável (B, I, tamanho, alinhamento)."""
@@ -10,10 +11,14 @@ class FormattingToolbar(tk.Frame):
         self.italic_var = tk.BooleanVar(value=False)
         self.size_var = tk.IntVar(value=12)
         self.align_var = tk.StringVar(value="esquerda")
+        self.icons = {
+            'bold': load_icon('bold', size=24),
+            'italic': load_icon('italic', size=24),
+        }
 
-        tk.Checkbutton(self, text="B", indicatoron=False, variable=self.bold_var,
+        tk.Checkbutton(self, image=self.icons['bold'], indicatoron=False, variable=self.bold_var,
                        command=self._apply_format).pack(side=tk.LEFT, padx=2)
-        tk.Checkbutton(self, text="I", indicatoron=False, variable=self.italic_var,
+        tk.Checkbutton(self, image=self.icons['italic'], indicatoron=False, variable=self.italic_var,
                        command=self._apply_format).pack(side=tk.LEFT, padx=2)
         tk.Label(self, text="Tam:").pack(side=tk.LEFT, padx=(10,0))
         tk.Spinbox(self, from_=6, to=72, textvariable=self.size_var, width=5,

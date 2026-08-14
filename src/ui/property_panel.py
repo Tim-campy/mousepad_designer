@@ -1,6 +1,7 @@
 """Painel de propriedades à direita – versão simplificada."""
 import tkinter as tk
 from tkinter import ttk, colorchooser
+from .icon_loader import load_icon
 
 class CollapsibleFrame(tk.LabelFrame):
     def __init__(self, parent, text="", *args, **kwargs):
@@ -46,6 +47,17 @@ class PropertyPanel:
         self.canvas.bind("<Enter>", self._bind_mousewheel)
         self.canvas.bind("<Leave>", self._unbind_mousewheel)
 
+        self.icons = {
+            'align_horizontal_left': load_icon('align_horizontal_left', size=24),
+            'align_horizontal_right': load_icon('align_horizontal_right', size=24),
+            'align_vertical_top': load_icon('align_vertical_top', size=24),
+            'align_vertical_bottom': load_icon('align_vertical_bottom', size=24),
+            'centralize_horizontal': load_icon('centralize_horizontal', size=24),
+            'centralize_vertical': load_icon('centralize_vertical', size=24),
+            'distribute_horizontal': load_icon('distribute_horizontal', size=24),
+            'distribute_vertical': load_icon('distribute_vertical', size=24),
+        }
+
         self._build_widgets()
 
     def _bind_mousewheel(self, event):
@@ -78,18 +90,18 @@ class PropertyPanel:
         af = align_sec.interior
         row1 = tk.Frame(af)
         row1.pack(pady=1)
-        tk.Button(row1, text="Esq.", command=d.alignment.left, width=5).pack(side=tk.LEFT, padx=1)
-        tk.Button(row1, text="Dir.", command=d.alignment.right, width=5).pack(side=tk.LEFT, padx=1)
-        tk.Button(row1, text="Topo", command=d.alignment.top, width=5).pack(side=tk.LEFT, padx=1)
-        tk.Button(row1, text="Base", command=d.alignment.bottom, width=5).pack(side=tk.LEFT, padx=1)
+        tk.Button(row1, image=self.icons['align_horizontal_left'], command=d.alignment.left,).pack(side=tk.LEFT, padx=1)
+        tk.Button(row1, image=self.icons['align_horizontal_right'], command=d.alignment.right).pack(side=tk.LEFT, padx=1)
+        tk.Button(row1, image=self.icons['align_vertical_top'], command=d.alignment.top).pack(side=tk.LEFT, padx=1)
+        tk.Button(row1, image=self.icons['align_vertical_bottom'], command=d.alignment.bottom).pack(side=tk.LEFT, padx=1)
         row2 = tk.Frame(af)
         row2.pack(pady=1)
-        tk.Button(row2, text="Cent.H", command=d.alignment.center_horizontal, width=6).pack(side=tk.LEFT, padx=1)
-        tk.Button(row2, text="Cent.V", command=d.alignment.center_vertical, width=6).pack(side=tk.LEFT, padx=1)
+        tk.Button(row2, image=self.icons['centralize_horizontal'], command=d.alignment.center_horizontal).pack(side=tk.LEFT, padx=1)
+        tk.Button(row2, image=self.icons['centralize_vertical'], command=d.alignment.center_vertical).pack(side=tk.LEFT, padx=1)
         row3 = tk.Frame(af)
         row3.pack(pady=1)
-        tk.Button(row3, text="Dist.H", command=d.alignment.distribute_horizontal, width=6).pack(side=tk.LEFT, padx=1)
-        tk.Button(row3, text="Dist.V", command=d.alignment.distribute_vertical, width=6).pack(side=tk.LEFT, padx=1)
+        tk.Button(row3, image=self.icons['distribute_horizontal'], command=d.alignment.distribute_horizontal).pack(side=tk.LEFT, padx=1)
+        tk.Button(row3, image=self.icons['distribute_vertical'], command=d.alignment.distribute_vertical).pack(side=tk.LEFT, padx=1)
 
         # ── Grade e Guias ──
         grid_sec = CollapsibleFrame(self.scrollable_frame, text="Grade e Guias")

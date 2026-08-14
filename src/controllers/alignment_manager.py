@@ -41,7 +41,7 @@ class AlignmentManager:
             p.mm_y = max_y - p.mm_h
         self._after()
 
-    def center_horizontal(self):
+    def center_vertical(self):
         sel = self.designer.selection.selected
         if len(sel) < 2: return
         min_x = min(p.mm_x for p in sel)
@@ -51,7 +51,7 @@ class AlignmentManager:
             p.mm_x = center - p.mm_w / 2
         self._after()
 
-    def center_vertical(self):
+    def center_horizontal(self):
         sel = self.designer.selection.selected
         if len(sel) < 2: return
         min_y = min(p.mm_y for p in sel)
