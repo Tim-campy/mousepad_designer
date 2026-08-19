@@ -1,9 +1,15 @@
 import tkinter as tk
 from .base_editor import BaseEditor
+from ..icon_loader import load_icon
 
 class TableEditor(BaseEditor):
     def __init__(self, parent, rich_editor, *args, **kwargs):
         super().__init__(parent, rich_editor, *args, **kwargs)
+        self._icons = {
+            'left': load_icon('text_align_left', size=24),
+            'center': load_icon('text_align_center', size=24),
+            'right': load_icon('text_align_right', size=24),
+        }
         self._create_widgets()
 
     def _create_widgets(self):
@@ -33,8 +39,10 @@ class TableEditor(BaseEditor):
 
         # Frame para alinhamentos das colunas
         self.align_frame = tk.Frame(self)
-        self.align_frame.grid(row=5, column=0, columnspan=2, pady=5)
-        self.align_vars = []
+        self.align_frame.grid(row=5, column=0, columnspan=2, pady=5, sticky='w')
+        self.align_vars = []          # lista de StringVar
+        self.align_buttons = []       # lista de listas de botões (cada coluna terá 3 botões)
+        self._update_alignment_controls()
 
         # Estado inicial do checkbox de ignorar
         self._on_header_toggle()
@@ -47,15 +55,55 @@ class TableEditor(BaseEditor):
             self.ignore_header_align_var.set(False)
 
     def _update_alignment_controls(self, event=None):
+        # Destroi os widgets antigos
         for widget in self.align_frame.winfo_children():
             widget.destroy()
+
         self.align_vars.clear()
+        self.align_buttons.clear()
+
         cols = self.cols_var.get()
         for i in range(cols):
             var = tk.StringVar(value="center")
             self.align_vars.append(var)
-            tk.Label(self.align_frame, text=f"Col {i+1}:").pack(side=tk.LEFT)
-            tk.OptionMenu(self.align_frame, var, "left", "center", "right").pack(side=tk.LEFT, padx=2)
+
+            # Container para uma coluna
+            col_frame = tk.Frame(self.align_frame)
+            col_frame.pack(side=tk.LEFT, padx=5, pady=2)
+
+            tk.Label(col_frame, text=f"Col {i+1}:").pack(side=tk.LEFT)
+
+            # Botões para esquerda, centro, direita
+            buttons = []
+            for value, icon_key in [('left', 'left'), ('center', 'center'), ('right', 'right')]:
+                btn = tk.Button(
+                    col_frame,
+                    image=self._icons[icon_key],
+                    width=24, height=24,
+                    command=lambda i=i, v=value: self._set_col_alignment(i, v),
+                    relief=tk.RAISED
+                )
+                btn.pack(side=tk.LEFT, padx=1)
+                buttons.append(btn)
+            self.align_buttons.append(buttons)
+
+        self._update_col_alignment_buttons()
+
+    def _set_col_alignment(self, col_idx, value):
+        """Define o alinhamento da coluna e atualiza os relevos."""
+        if col_idx < len(self.align_vars):
+            self.align_vars[col_idx].set(value)
+            self._update_col_alignment_buttons()
+
+    def _update_col_alignment_buttons(self):
+        """Atualiza o relevo dos botões conforme o alinhamento de cada coluna."""
+        for i, var in enumerate(self.align_vars):
+            current = var.get()
+            for btn, btn_value in zip(self.align_buttons[i], ['left', 'center', 'right']):
+                if btn_value == current:
+                    btn.config(relief=tk.SUNKEN)
+                else:
+                    btn.config(relief=tk.RAISED)
 
     def load_block(self, block):
         super().load_block(block)
@@ -65,13 +113,18 @@ class TableEditor(BaseEditor):
         self.text_widget.delete("1.0", tk.END)
         for row in block.get("data", []):
             self.text_widget.insert(tk.END, " | ".join(row) + "\n")
+
+        # Recria os controles de alinhamento conforme o número de colunas
         self._update_alignment_controls()
-        # Carrega alinhamentos por coluna
+
+        # Carrega alinhamentos salvos
         col_aligns = block.get("col_alignments", [])
         for i, var in enumerate(self.align_vars):
             if i < len(col_aligns):
                 var.set(col_aligns[i])
-        self._on_header_toggle()   # atualiza estado do checkbox
+
+        self._update_col_alignment_buttons()
+        self._on_header_toggle()
 
     def save_block(self):
         if not self.current_block:
