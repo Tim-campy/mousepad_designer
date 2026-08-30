@@ -39,9 +39,9 @@ Desenvolvida com Python, Tkinter (interface), Cairo (renderização) e Pillow (m
 * Atalhos de teclado para agilizar o fluxo de trabalho.
 
 ## 🖥️ Captura de Tela
-![screenshot01](src\assets\screenshots\screenshot_0001.png)
+![screenshot01](src/assets/screenshots/screenshot_0001.png)
 
-![screenshot02](src\assets\screenshots\screenshot_0002.png)
+![screenshot02](src/assets/screenshots/screenshot_0002.png)
 
 
 ## 🛠️ Tecnologias Utilizadas
