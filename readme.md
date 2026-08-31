@@ -64,7 +64,7 @@ Pillow	| Manipulação de imagens e ícones
 1. Clone ou baixe este repositório:
 
 ```bash
-git clone https://github.com/seu-usuario/mousepad-designer.git
+git clone https://github.com/Tim-campy/mousepad_designer.git
 cd mousepad-designer
 ```
 
